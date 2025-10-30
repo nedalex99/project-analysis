@@ -1,6 +1,6 @@
 # 🚀 AI Project Analysis
 
-AI-powered project requirements analysis application built with Flutter Web and N8N workflow automation.
+AI-powered project requirements analysis application built with Flutter and Claude API (direct integration, no n8n needed!).
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)
 ![Dart](https://img.shields.io/badge/Dart-3.0+-0175C2?logo=dart)
@@ -8,7 +8,7 @@ AI-powered project requirements analysis application built with Flutter Web and 
 
 ## 📋 Overview
 
-This application analyzes project requirement documents using AI agents orchestrated through N8N, providing:
+This application analyzes project requirement documents using Claude AI **directly** (no backend needed!), providing:
 
 - ✅ **Requirements Extraction** - Functional & Non-functional
 - ✅ **Tech Stack Recommendations** - Frontend, Backend, Database, Cloud
@@ -27,10 +27,12 @@ This application analyzes project requirement documents using AI agents orchestr
 - Beautiful PDF reports
 
 ### AI-Powered Analysis
-- Powered by Claude 4 Sonnet via N8N
+- Powered by Claude 4 Sonnet **API Direct**
+- No backend/n8n required
 - Comprehensive requirement analysis
 - Intelligent tech stack suggestions
 - Accurate effort estimation
+- ~2-3 minutes per analysis
 
 ### Export Options
 - **PDF Report** - Professional formatted analysis
@@ -45,13 +47,14 @@ This application analyzes project requirement documents using AI agents orchestr
 ### Dependencies
 - `http` - API communication
 - `file_picker` - Document upload
+- `syncfusion_flutter_pdf` - PDF text extraction
 - `pdf` - PDF generation
 - `printing` - PDF handling
 - `provider` - State management
 
 ### Backend
-- **N8N** - Workflow automation
-- **Claude API** - AI analysis
+- **Claude API** - AI analysis (direct, no intermediate server!)
+- No backend required
 
 ## 🚀 Getting Started
 
@@ -59,36 +62,41 @@ This application analyzes project requirement documents using AI agents orchestr
 
 - Flutter SDK 3.0 or higher
 - Dart SDK 3.0 or higher
-- Web browser (Chrome recommended)
-- N8N instance with workflow configured
+- **Claude API Key** (get from https://console.anthropic.com/)
 
 ### Installation
 
-1. **Clone the repository**
+1. **Get Claude API Key**
+   - Go to https://console.anthropic.com/
+   - Create account / Login
+   - API Keys → Create Key
+   - Copy the key
+
+2. **Clone & Install**
 ```bash
 git clone https://github.com/nedalex99/project-analysis.git
 cd project-analysis
-```
-
-2. **Install dependencies**
-```bash
 flutter pub get
 ```
 
-3. **Configure N8N Webhook URL**
+3. **Configure API Key**
 
-Edit `lib/services/analysis_service.dart`:
+Edit `lib/services/claude_service.dart` line 9:
 ```dart
-static const String _webhookUrl = 'YOUR_N8N_WEBHOOK_URL';
+static const String _apiKey = 'sk-ant-api03-YOUR-KEY-HERE';
 ```
+
+⚠️ **IMPORTANT**: Don't commit API key to git!
 
 4. **Run the application**
 ```bash
-flutter run -d chrome
-```
+# Desktop/Mobile
+flutter run
 
-Or build for production:
-```bash
+# Web
+flutter run -d chrome
+
+# Production build
 flutter build web
 ```
 
@@ -103,7 +111,8 @@ lib/
 │   ├── upload_screen.dart         # Upload interface
 │   └── results_screen.dart        # Results display
 ├── services/
-│   ├── analysis_service.dart      # N8N API client
+│   ├── claude_service.dart        # ⭐ Claude API direct integration
+│   ├── analysis_service.dart      # Analysis orchestrator
 │   └── pdf_service.dart           # PDF generation
 └── widgets/
     ├── summary_card.dart          # Summary stat card
@@ -114,37 +123,32 @@ lib/
 
 ## 🔧 Configuration
 
-### N8N Setup
+### API Key Setup
 
-1. **Import Workflow**
-   - Use the provided `project_analyzer_workflow.json`
-   - Configure Claude API credentials
-   - Activate the workflow
-
-2. **Get Webhook URL**
-   - Copy the webhook URL from N8N
-   - Update in `analysis_service.dart`
-
-3. **Test Connection**
-   - Upload a test document
-   - Verify analysis completes successfully
-
-### Environment Variables
-
-For production deployment, use environment variables:
-
+**Option 1: Direct in code** (for development)
 ```dart
-// lib/config/env.dart
-class Env {
-  static const String n8nWebhookUrl = 
-    String.fromEnvironment('N8N_WEBHOOK_URL');
-}
+// lib/services/claude_service.dart
+static const String _apiKey = 'sk-ant-api03-YOUR-KEY';
+```
+
+**Option 2: Environment variable** (for production)
+```dart
+// lib/services/claude_service.dart
+static const String _apiKey = String.fromEnvironment('CLAUDE_API_KEY');
 ```
 
 Build with environment:
 ```bash
-flutter build web --dart-define=N8N_WEBHOOK_URL=https://your-n8n-url
+flutter build web --dart-define=CLAUDE_API_KEY=sk-ant-api03-YOUR-KEY
 ```
+
+### Cost Considerations
+
+Claude API pricing (~$0.05-0.10 per analysis):
+- Input: ~5,000 tokens (document + prompts)
+- Output: ~3,000 tokens (all responses)
+
+Check pricing: https://www.anthropic.com/pricing
 
 ## 📖 Usage
 
@@ -154,9 +158,9 @@ flutter build web --dart-define=N8N_WEBHOOK_URL=https://your-n8n-url
 - Maximum size: 10MB
 
 ### 2. Wait for Analysis
-- Processing typically takes 30-60 seconds
-- Progress steps shown in real-time
-- Do not close the browser during analysis
+- Processing takes ~2-3 minutes (5 AI analyses)
+- Progress logged in console
+- Do not close the app during analysis
 
 ### 3. View Results
 - Summary cards with key metrics
@@ -168,37 +172,45 @@ flutter build web --dart-define=N8N_WEBHOOK_URL=https://your-n8n-url
 - **PDF Report**: Professional formatted document
 - **JSON Export**: Raw data for integration
 
-## 🎯 N8N Workflow
+## 🎯 Analysis Flow
 
-The N8N workflow orchestrates 8 AI agents:
+The app performs **5 sequential AI analyses** using Claude API:
 
-1. **Requirements Extractor** - Parses document
-2. **Tech Stack Advisor** - Suggests technologies
-3. **Complexity Estimator** - Calculates effort
-4. **Cost Calculator** - Computes budget
-5. **Team Profile Generator** - Defines roles
-6. **CV Parser** (Optional) - Extracts candidate info
-7. **CV Matcher** (Optional) - Matches candidates to roles
-8. **Jira Generator** (Optional) - Creates project board
+1. **Requirements Extraction** - Parses document, extracts functional & non-functional requirements
+2. **Tech Stack Suggestion** - Recommends optimal technologies based on requirements
+3. **Estimates Calculation** - Calculates story points, hours, complexity
+4. **Costs Calculation** - Estimates budget, man-days, team composition
+5. **Team Profiles Definition** - Defines required roles, skills, seniority
 
-See `N8N_WORKFLOW_RECAP.md` for detailed explanation.
+Each analysis takes ~30-40 seconds, total: **~2-3 minutes**
+
+See `SETUP_CLAUDE_API.md` for detailed configuration.
 
 ## 🐛 Troubleshooting
 
 ### Common Issues
 
-**Upload fails:**
-- Check file size (<10MB)
-- Verify file format (PDF, DOCX, TXT)
-- Check browser console for errors
+**"Failed to extract text from PDF":**
+- PDF may be scanned (image-based) without extractable text
+- Try with a text PDF or .txt file
 
-**Analysis timeout:**
-- N8N workflow may be slow
-- Check N8N instance status
-- Verify Claude API credits
+**"Claude API error: 401":**
+- API key is invalid or missing
+- Check `lib/services/claude_service.dart` line 9
+- Verify key copied correctly from Anthropic Console
+
+**"Claude API error: 429":**
+- Rate limit exceeded
+- Wait a few minutes and try again
+- Check your API usage at console.anthropic.com
+
+**"Request timeout":**
+- Slow internet connection
+- Increase timeout in `claude_service.dart:51`
+- Try again with smaller document
 
 **PDF generation fails:**
-- Check browser console
+- Check console for errors
 - Try different browser
 - Report issue with details
 
@@ -207,16 +219,23 @@ See `N8N_WORKFLOW_RECAP.md` for detailed explanation.
 | Operation | Time |
 |-----------|------|
 | Document Upload | < 1s |
-| Analysis Processing | 30-60s |
+| Text Extraction (PDF) | 1-3s |
+| Requirements Analysis | ~30s |
+| Tech Stack Suggestion | ~30s |
+| Estimates Calculation | ~40s |
+| Costs Calculation | ~30s |
+| Team Profiles Definition | ~30s |
+| **Total Analysis** | **~2-3 min** |
 | PDF Generation | 2-5s |
 | JSON Export | < 1s |
 
 ## 🔐 Security
 
-- Files are processed in memory, not stored
+- Files processed in memory, not stored anywhere
 - No data persistence on client side
-- Secure HTTPS communication
-- N8N handles API authentication
+- Secure HTTPS communication with Claude API
+- API key stored locally (don't commit to git!)
+- No backend = no server-side vulnerabilities
 
 ## 🚢 Deployment
 
@@ -305,8 +324,9 @@ For issues or questions:
 ## 📚 Additional Resources
 
 - [Flutter Documentation](https://docs.flutter.dev/)
-- [N8N Documentation](https://docs.n8n.io/)
 - [Claude API Docs](https://docs.anthropic.com/)
+- [Syncfusion PDF](https://help.syncfusion.com/flutter/pdf/overview)
+- **Setup Guide**: See `SETUP_CLAUDE_API.md`
 
 ---
 

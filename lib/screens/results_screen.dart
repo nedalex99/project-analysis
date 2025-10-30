@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
-import 'dart:html' as html;
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import '../models/analysis_result.dart';
 import '../services/pdf_service.dart';
 import '../widgets/summary_card.dart';
@@ -91,18 +92,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
             .toList(),
       });
 
+      // Save to Downloads folder
       final bytes = utf8.encode(jsonString);
-      final blob = html.Blob([bytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      html.AnchorElement(href: url)
-        ..setAttribute('download', 'analysis_result.json')
-        ..click();
-      html.Url.revokeObjectUrl(url);
+      final directory = await getDownloadsDirectory();
+      final file = File('${directory!.path}/analysis_result.json');
+      await file.writeAsBytes(bytes);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('JSON report downloaded successfully!'),
+          SnackBar(
+            content: Text('JSON saved to: ${file.path}'),
             backgroundColor: Colors.green,
           ),
         );
@@ -127,17 +126,15 @@ class _ResultsScreenState extends State<ResultsScreen> {
     try {
       final pdfBytes = await _pdfService.generateReport(widget.analysisData);
 
-      final blob = html.Blob([pdfBytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      html.AnchorElement(href: url)
-        ..setAttribute('download', 'project_analysis_report.pdf')
-        ..click();
-      html.Url.revokeObjectUrl(url);
+      // Save to Downloads folder
+      final directory = await getDownloadsDirectory();
+      final file = File('${directory!.path}/project_analysis_report.pdf');
+      await file.writeAsBytes(pdfBytes);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('PDF report downloaded successfully!'),
+          SnackBar(
+            content: Text('PDF saved to: ${file.path}'),
             backgroundColor: Colors.green,
           ),
         );

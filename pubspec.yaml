@@ -15,10 +15,11 @@ dependencies:
   
   # File handling
   file_picker: ^6.1.1
-  
-  # PDF generation
+
+  # PDF generation & reading
   pdf: ^3.10.7
   printing: ^5.11.1
+  syncfusion_flutter_pdf: ^27.1.58
   
   # State management
   provider: ^6.1.1
@@ -28,6 +29,7 @@ dependencies:
   
   # Utils
   intl: ^0.18.1
+  path_provider: ^2.1.1
 
 dev_dependencies:
   flutter_test:
