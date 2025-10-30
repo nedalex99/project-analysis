@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
-import 'dart:html' as html;
 import '../models/analysis_result.dart';
 import '../services/pdf_service.dart';
 import '../widgets/summary_card.dart';
@@ -91,19 +90,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
             .toList(),
       });
 
-      final bytes = utf8.encode(jsonString);
-      final blob = html.Blob([bytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      html.AnchorElement(href: url)
-        ..setAttribute('download', 'analysis_result.json')
-        ..click();
-      html.Url.revokeObjectUrl(url);
-
+      // Desktop doesn't support downloads yet - just show message
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('JSON report downloaded successfully!'),
-            backgroundColor: Colors.green,
+            content: Text('JSON export not available on desktop yet. Use web version.'),
+            backgroundColor: Colors.orange,
           ),
         );
       }
@@ -125,20 +117,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
     });
 
     try {
-      final pdfBytes = await _pdfService.generateReport(widget.analysisData);
-
-      final blob = html.Blob([pdfBytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      html.AnchorElement(href: url)
-        ..setAttribute('download', 'project_analysis_report.pdf')
-        ..click();
-      html.Url.revokeObjectUrl(url);
-
+      // Desktop doesn't support downloads yet - just show message
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('PDF report downloaded successfully!'),
-            backgroundColor: Colors.green,
+            content: Text('PDF export not available on desktop yet. Use web version.'),
+            backgroundColor: Colors.orange,
           ),
         );
       }
