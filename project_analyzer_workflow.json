@@ -1,0 +1,528 @@
+{
+  "name": "Project Requirements Analyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "analyze-project",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Receive Document",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "project-analyzer"
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Analizează următorul document de cerințe de proiect.\n\nExtrage și structurează următoarele informații în format JSON:\n\n1. **Cerințe Funcționale**: Lista detaliată cu toate funcționalitățile cerute\n2. **Cerințe Non-Funcționale**: Performanță, securitate, scalabilitate, disponibilitate\n3. **Context Proiect**: Scop, utilizatori țintă, domeniu\n4. **Constrângeri**: Budget, timp, tehnologii impuse\n\nRăspunde STRICT în JSON cu această structură:\n{\n  \"project_name\": \"nume\",\n  \"description\": \"descriere scurtă\",\n  \"functional_requirements\": [\n    {\"id\": \"FR-01\", \"title\": \"titlu\", \"description\": \"descriere\", \"priority\": \"high/medium/low\"}\n  ],\n  \"non_functional_requirements\": [\n    {\"id\": \"NFR-01\", \"category\": \"performance/security/scalability/usability\", \"description\": \"descriere\", \"metric\": \"metrică măsurabilă\"}\n  ],\n  \"context\": {\n    \"domain\": \"domeniu\",\n    \"target_users\": \"utilizatori\",\n    \"business_goals\": [\"obiectiv1\", \"obiectiv2\"]\n  },\n  \"constraints\": {\n    \"budget\": \"info budget\",\n    \"timeline\": \"info timeline\",\n    \"tech_constraints\": [\"constrângere1\"]\n  }\n}\n\nDOCUMENT:\n{{ $json.document_text }}",
+        "options": {
+          "maxTokens": 4000,
+          "temperature": 0.3
+        }
+      },
+      "id": "agent1-requirements",
+      "name": "Agent 1 - Extract Requirements",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [450, 300],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse JSON response from Claude\nconst requirements = JSON.parse($input.first().json.response);\n\nreturn {\n  json: requirements\n};"
+      },
+      "id": "parse-requirements",
+      "name": "Parse Requirements JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Pe baza cerințelor de mai jos, sugerează stack-ul tehnologic optim.\n\nCERIȘE:\n{{ JSON.stringify($json) }}\n\nAnalizează și propune:\n1. **Frontend**: Framework/library + justificare\n2. **Backend**: Framework + limbaj + justificare\n3. **Bază de date**: Tip (SQL/NoSQL) + tehnologie specifică\n4. **Infrastructură**: Cloud provider, containerizare, CI/CD\n5. **APIs & Integrări**: Tehnologii necesare\n6. **Security & Auth**: Soluții recomandate\n\nPentru fiecare tehnologie, oferă:\n- Justificare (de ce se potrivește)\n- Alternative (opțiuni)\n- Learning curve (ușor/mediu/dificil)\n- Cost (free/paid/enterprise)\n\nRăspunde în JSON cu această structură:\n{\n  \"tech_stack\": {\n    \"frontend\": {\n      \"primary\": \"tehnologie\",\n      \"justification\": \"de ce\",\n      \"alternatives\": [\"alt1\", \"alt2\"],\n      \"learning_curve\": \"nivel\",\n      \"libraries\": [\"lib1\", \"lib2\"]\n    },\n    \"backend\": {\n      \"language\": \"limbaj\",\n      \"framework\": \"framework\",\n      \"justification\": \"de ce\",\n      \"alternatives\": [\"alt1\"],\n      \"learning_curve\": \"nivel\"\n    },\n    \"database\": {\n      \"type\": \"SQL/NoSQL\",\n      \"technology\": \"PostgreSQL/MongoDB etc\",\n      \"justification\": \"de ce\",\n      \"alternatives\": [\"alt1\"]\n    },\n    \"infrastructure\": {\n      \"cloud\": \"AWS/GCP/Azure\",\n      \"containerization\": \"Docker/Kubernetes\",\n      \"ci_cd\": \"GitHub Actions/Jenkins\",\n      \"justification\": \"de ce\"\n    },\n    \"authentication\": \"soluție\",\n    \"additional_tools\": [\"tool1\", \"tool2\"]\n  },\n  \"architecture_pattern\": \"Monolith/Microservices/Serverless\",\n  \"scalability_notes\": \"observații\"\n}",
+        "options": {
+          "maxTokens": 3000,
+          "temperature": 0.4
+        }
+      },
+      "id": "agent2-techstack",
+      "name": "Agent 2 - Tech Stack Advisor",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [850, 300],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Pe baza cerințelor și stack-ului tehnologic, estimează complexitatea și efortul.\n\nCERIȘE:\n{{ JSON.stringify($('Parse Requirements JSON').item.json) }}\n\nTECH STACK:\n{{ JSON.stringify($json) }}\n\nPentru fiecare cerință funcțională, estimează:\n1. **Complexity Score** (1-10): 1=trivial, 10=extrem complex\n2. **Story Points** (Fibonacci): 1, 2, 3, 5, 8, 13, 21\n3. **Ore estimare**: Ore necesare implementare\n4. **Dependencies**: Dependențe de alte features\n5. **Risks**: Riscuri tehnice\n\nCalculează:\n- Total story points\n- Total ore\n- Breakdown pe module/componente\n- Timeline estimat în săptămâni\n\nRăspunde în JSON:\n{\n  \"feature_estimates\": [\n    {\n      \"requirement_id\": \"FR-01\",\n      \"title\": \"titlu\",\n      \"complexity_score\": 7,\n      \"story_points\": 8,\n      \"hours_estimate\": 40,\n      \"breakdown\": {\n        \"frontend\": 20,\n        \"backend\": 15,\n        \"testing\": 5\n      },\n      \"dependencies\": [\"FR-02\"],\n      \"risks\": [\"risc1\"],\n      \"notes\": \"observații\"\n    }\n  ],\n  \"summary\": {\n    \"total_story_points\": 0,\n    \"total_hours\": 0,\n    \"estimated_weeks\": 0,\n    \"team_size_recommended\": 0,\n    \"complexity_level\": \"low/medium/high/very_high\"\n  },\n  \"module_breakdown\": {\n    \"frontend\": {\"hours\": 0, \"percentage\": 0},\n    \"backend\": {\"hours\": 0, \"percentage\": 0},\n    \"database\": {\"hours\": 0, \"percentage\": 0},\n    \"devops\": {\"hours\": 0, \"percentage\": 0},\n    \"testing\": {\"hours\": 0, \"percentage\": 0}\n  },\n  \"phases\": [\n    {\"phase\": \"Setup & Architecture\", \"weeks\": 0},\n    {\"phase\": \"Core Development\", \"weeks\": 0},\n    {\"phase\": \"Integration & Testing\", \"weeks\": 0},\n    {\"phase\": \"Deployment & Polish\", \"weeks\": 0}\n  ]\n}",
+        "options": {
+          "maxTokens": 4000,
+          "temperature": 0.3
+        }
+      },
+      "id": "agent3-complexity",
+      "name": "Agent 3 - Complexity Estimator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [1050, 300],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate costs based on estimates and daily rates\nconst estimates = JSON.parse($input.first().json.response);\n\n// Rate configurabile (EUR per zi)\nconst rates = {\n  senior_developer: 400,\n  mid_developer: 300,\n  junior_developer: 200,\n  tech_lead: 500,\n  devops: 450,\n  qa_engineer: 250,\n  ui_ux_designer: 350,\n  project_manager: 400\n};\n\n// Calculare cost total\nconst totalHours = estimates.summary.total_hours;\nconst hoursPerDay = 8;\nconst totalDays = Math.ceil(totalHours / hoursPerDay);\n\n// Distribuție echipă recomandată pe baza complexității\nlet teamComposition = {};\nconst complexity = estimates.summary.complexity_level;\n\nif (complexity === 'low') {\n  teamComposition = {\n    mid_developer: 2,\n    junior_developer: 1,\n    qa_engineer: 1\n  };\n} else if (complexity === 'medium') {\n  teamComposition = {\n    senior_developer: 1,\n    mid_developer: 2,\n    junior_developer: 1,\n    devops: 0.5,\n    qa_engineer: 1,\n    project_manager: 0.5\n  };\n} else if (complexity === 'high') {\n  teamComposition = {\n    tech_lead: 1,\n    senior_developer: 2,\n    mid_developer: 2,\n    devops: 1,\n    qa_engineer: 1,\n    ui_ux_designer: 0.5,\n    project_manager: 1\n  };\n} else { // very_high\n  teamComposition = {\n    tech_lead: 1,\n    senior_developer: 3,\n    mid_developer: 3,\n    junior_developer: 2,\n    devops: 1,\n    qa_engineer: 2,\n    ui_ux_designer: 1,\n    project_manager: 1\n  };\n}\n\n// Calculare cost pe role\nconst costBreakdown = {};\nlet totalCost = 0;\n\nfor (const [role, fte] of Object.entries(teamComposition)) {\n  const dailyRate = rates[role];\n  const roleDays = totalDays * fte;\n  const roleCost = roleDays * dailyRate;\n  \n  costBreakdown[role] = {\n    fte: fte,\n    days: Math.ceil(roleDays),\n    daily_rate: dailyRate,\n    total_cost: roleCost\n  };\n  \n  totalCost += roleCost;\n}\n\n// Buffer pentru overhead și riscuri (15%)\nconst bufferCost = totalCost * 0.15;\nconst totalWithBuffer = totalCost + bufferCost;\n\nreturn {\n  json: {\n    cost_analysis: {\n      estimates: estimates.summary,\n      team_composition: teamComposition,\n      cost_breakdown: costBreakdown,\n      costs: {\n        base_cost: Math.round(totalCost),\n        buffer_15_percent: Math.round(bufferCost),\n        total_estimated_cost: Math.round(totalWithBuffer),\n        currency: \"EUR\"\n      },\n      man_days: {\n        total_man_days: Math.ceil(totalDays),\n        per_role: Object.fromEntries(\n          Object.entries(costBreakdown).map(([role, data]) => [role, data.days])\n        )\n      },\n      timeline: {\n        estimated_weeks: estimates.summary.estimated_weeks,\n        with_team: `${estimates.summary.estimated_weeks} săptămâni cu echipa propusă`\n      }\n    }\n  }\n};"
+      },
+      "id": "agent4-cost",
+      "name": "Agent 4 - Cost Calculator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Pe baza analizei proiectului și costurilor, definește profilurile candidaților ideali.\n\nPROIECT:\n{{ JSON.stringify($('Parse Requirements JSON').item.json) }}\n\nTECH STACK:\n{{ JSON.stringify($('Agent 2 - Tech Stack Advisor').item.json) }}\n\nECHIPĂ NECESARĂ:\n{{ JSON.stringify($json.cost_analysis.team_composition) }}\n\nPentru fiecare rol din echipă, creează un profil detaliat:\n\n1. **Skills obligatorii**: Tehnologii must-have\n2. **Skills nice-to-have**: Tehnologii bonus\n3. **Experiență**: Ani de experiență necesari\n4. **Responsabilități**: Ce va face în proiect\n5. **Soft skills**: Comunicare, leadership etc\n6. **Keywords pentru CV matching**: Termeni cheie\n\nRăspunde în JSON:\n{\n  \"team_profiles\": [\n    {\n      \"role\": \"Senior Full-Stack Developer\",\n      \"fte\": 1.0,\n      \"seniority\": \"senior\",\n      \"must_have_skills\": [\"React\", \"Node.js\", \"PostgreSQL\"],\n      \"nice_to_have_skills\": [\"TypeScript\", \"Docker\"],\n      \"years_experience\": \"5+\",\n      \"responsibilities\": [\"resp1\", \"resp2\"],\n      \"soft_skills\": [\"skill1\", \"skill2\"],\n      \"cv_keywords\": [\"React\", \"Node\", \"Full-stack\", \"REST API\"],\n      \"daily_rate_eur\": 400,\n      \"job_description\": \"Descriere completă pozițîe\"\n    }\n  ],\n  \"hiring_priority\": [\"rol1\", \"rol2\"],\n  \"onboarding_plan\": \"Notițe despre onboarding\"\n}",
+        "options": {
+          "maxTokens": 3000,
+          "temperature": 0.4
+        }
+      },
+      "id": "agent5-team",
+      "name": "Agent 5 - Team Profile Generator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [1450, 300],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cv_processing_enabled",
+              "name": "cv_processing_enabled",
+              "value": "={{ $json.body.process_cvs === true }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "check-cv-processing",
+      "name": "Check if CV Processing Requested",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1650, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.cv_processing_enabled }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-cv-processing",
+      "name": "IF CV Processing",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1850, 300]
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Analizează următorul CV și extrage informațiile relevante.\n\nCV TEXT:\n{{ $json.cv_text }}\n\nExtrage în JSON:\n{\n  \"candidate_name\": \"nume\",\n  \"email\": \"email\",\n  \"phone\": \"telefon\",\n  \"experience_years\": 0,\n  \"current_role\": \"rol\",\n  \"skills\": {\n    \"languages\": [\"Python\", \"JavaScript\"],\n    \"frameworks\": [\"React\", \"Django\"],\n    \"databases\": [\"PostgreSQL\"],\n    \"tools\": [\"Docker\", \"Git\"],\n    \"cloud\": [\"AWS\"]\n  },\n  \"experience\": [\n    {\n      \"company\": \"companie\",\n      \"role\": \"rol\",\n      \"duration\": \"perioada\",\n      \"key_achievements\": [\"achievement1\"]\n    }\n  ],\n  \"education\": [\n    {\n      \"degree\": \"Bachelor\",\n      \"field\": \"Computer Science\",\n      \"university\": \"universitate\",\n      \"year\": 2020\n    }\n  ],\n  \"certifications\": [\"cert1\"],\n  \"languages\": [{\"language\": \"English\", \"level\": \"Fluent\"}]\n}",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.2
+        }
+      },
+      "id": "agent6-cv-parser",
+      "name": "Agent 6 - CV Parser",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [2050, 200],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Compară candidatul cu profilurile cerute și calculează match score.\n\nCANDIDAT:\n{{ JSON.stringify($json) }}\n\nPROFILURI CERUTE:\n{{ JSON.stringify($('Agent 5 - Team Profile Generator').item.json) }}\n\nPentru fiecare rol din echipă, calculează:\n1. **Match Score** (0-100): Cât de potrivit e candidatul\n2. **Matched Skills**: Skills care se potrivesc\n3. **Missing Skills**: Skills care lipsesc\n4. **Seniority Match**: Dacă experiența se potrivește\n5. **Recommendation**: Recomandare angajare (Strong Yes/Yes/Maybe/No)\n\nRăspunde în JSON:\n{\n  \"candidate_name\": \"nume\",\n  \"role_matches\": [\n    {\n      \"role\": \"Senior Developer\",\n      \"match_score\": 85,\n      \"matched_skills\": [\"React\", \"Node.js\"],\n      \"missing_skills\": [\"TypeScript\"],\n      \"seniority_match\": true,\n      \"strengths\": [\"Strong React experience\"],\n      \"concerns\": [\"No TypeScript experience\"],\n      \"recommendation\": \"Yes\",\n      \"notes\": \"Excellent candidate for the role\"\n    }\n  ],\n  \"best_fit_role\": \"Senior Developer\",\n  \"best_fit_score\": 85,\n  \"overall_recommendation\": \"Strong candidate\"\n}",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.3
+        }
+      },
+      "id": "agent7-cv-matcher",
+      "name": "Agent 7 - CV Matcher",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [2250, 200],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "jira_enabled",
+              "name": "jira_enabled",
+              "value": "={{ $json.body.create_jira_board === true }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "check-jira",
+      "name": "Check if Jira Creation Requested",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [2050, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.jira_enabled }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-jira",
+      "name": "IF Jira Creation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2250, 400]
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "prompt": "=Generează structure de taskuri Jira pentru proiect.\n\nCERIȘE:\n{{ JSON.stringify($('Parse Requirements JSON').item.json) }}\n\nESTIMĂRI:\n{{ JSON.stringify($('Agent 3 - Complexity Estimator').item.json) }}\n\nCreează:\n1. **Epics**: Grupuri mari de funcționalități\n2. **User Stories**: Stories din perspective utilizator\n3. **Tasks**: Taskuri tehnice necesare\n4. **Subtasks**: Breakdown detaliat\n\nPentru fiecare, include:\n- Title (concis)\n- Description (detaliat)\n- Story Points\n- Priority\n- Labels\n- Acceptance Criteria\n\nRăspunde în JSON compatibil cu Jira API:\n{\n  \"project\": {\n    \"key\": \"PROJ\",\n    \"name\": \"Project Name\",\n    \"description\": \"descriere\"\n  },\n  \"epics\": [\n    {\n      \"summary\": \"User Management\",\n      \"description\": \"All user-related features\",\n      \"labels\": [\"backend\", \"security\"]\n    }\n  ],\n  \"stories\": [\n    {\n      \"epic_name\": \"User Management\",\n      \"summary\": \"As a user, I want to register\",\n      \"description\": \"Detailed description...\",\n      \"story_points\": 5,\n      \"priority\": \"High\",\n      \"labels\": [\"backend\", \"auth\"],\n      \"acceptance_criteria\": [\n        \"User can enter email and password\",\n        \"Email validation works\",\n        \"Confirmation email sent\"\n      ],\n      \"tasks\": [\n        {\n          \"summary\": \"Create registration API endpoint\",\n          \"description\": \"Implement POST /api/register\",\n          \"estimate_hours\": 8,\n          \"labels\": [\"backend\"]\n        }\n      ]\n    }\n  ]\n}",
+        "options": {
+          "maxTokens": 4000,
+          "temperature": 0.3
+        }
+      },
+      "id": "agent8-jira-structure",
+      "name": "Agent 8 - Jira Structure Generator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [2450, 500],
+      "credentials": {
+        "anthropicApi": {
+          "id": "1",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "issue",
+        "operation": "create",
+        "projectId": "={{ $json.body.jira_project_key }}",
+        "issueType": "Epic",
+        "summary": "={{ $json.epic.summary }}",
+        "additionalFields": {
+          "description": "={{ $json.epic.description }}",
+          "labels": "={{ $json.epic.labels }}"
+        }
+      },
+      "id": "jira-create-epic",
+      "name": "Jira - Create Epic",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [2650, 500],
+      "credentials": {
+        "jiraApi": {
+          "id": "2",
+          "name": "Jira API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "issue",
+        "operation": "create",
+        "projectId": "={{ $json.body.jira_project_key }}",
+        "issueType": "Story",
+        "summary": "={{ $json.story.summary }}",
+        "additionalFields": {
+          "description": "={{ $json.story.description }}",
+          "labels": "={{ $json.story.labels }}",
+          "priority": "={{ $json.story.priority }}",
+          "storyPoints": "={{ $json.story.story_points }}"
+        }
+      },
+      "id": "jira-create-story",
+      "name": "Jira - Create Story",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [2850, 500],
+      "credentials": {
+        "jiraApi": {
+          "id": "2",
+          "name": "Jira API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"success\",\n  \"message\": \"Project analysis complete\",\n  \"data\": {\n    \"requirements\": {{ JSON.stringify($('Parse Requirements JSON').item.json) }},\n    \"tech_stack\": {{ JSON.stringify($('Agent 2 - Tech Stack Advisor').item.json) }},\n    \"estimates\": {{ JSON.stringify($('Agent 3 - Complexity Estimator').item.json) }},\n    \"costs\": {{ JSON.stringify($('Agent 4 - Cost Calculator').item.json) }},\n    \"team_profiles\": {{ JSON.stringify($('Agent 5 - Team Profile Generator').item.json) }},\n    \"cv_matches\": {{ $('IF CV Processing').item.json.cv_results || null }},\n    \"jira_created\": {{ $('IF Jira Creation').item.json.jira_success || false }}\n  }\n}",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [3050, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Receive Document": {
+      "main": [
+        [
+          {
+            "node": "Agent 1 - Extract Requirements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 1 - Extract Requirements": {
+      "main": [
+        [
+          {
+            "node": "Parse Requirements JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Requirements JSON": {
+      "main": [
+        [
+          {
+            "node": "Agent 2 - Tech Stack Advisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 2 - Tech Stack Advisor": {
+      "main": [
+        [
+          {
+            "node": "Agent 3 - Complexity Estimator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 3 - Complexity Estimator": {
+      "main": [
+        [
+          {
+            "node": "Agent 4 - Cost Calculator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 4 - Cost Calculator": {
+      "main": [
+        [
+          {
+            "node": "Agent 5 - Team Profile Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 5 - Team Profile Generator": {
+      "main": [
+        [
+          {
+            "node": "Check if CV Processing Requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if CV Processing Requested": {
+      "main": [
+        [
+          {
+            "node": "IF CV Processing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check if Jira Creation Requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF CV Processing": {
+      "main": [
+        [
+          {
+            "node": "Agent 6 - CV Parser",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 6 - CV Parser": {
+      "main": [
+        [
+          {
+            "node": "Agent 7 - CV Matcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 7 - CV Matcher": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Jira Creation Requested": {
+      "main": [
+        [
+          {
+            "node": "IF Jira Creation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Jira Creation": {
+      "main": [
+        [
+          {
+            "node": "Agent 8 - Jira Structure Generator",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 8 - Jira Structure Generator": {
+      "main": [
+        [
+          {
+            "node": "Jira - Create Epic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - Create Epic": {
+      "main": [
+        [
+          {
+            "node": "Jira - Create Story",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - Create Story": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-10-30T10:00:00.000Z",
+  "versionId": "1"
+}
