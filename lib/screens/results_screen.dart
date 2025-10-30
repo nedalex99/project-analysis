@@ -92,10 +92,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
             .toList(),
       });
 
-      // Save to Documents folder
+      // Save to Downloads folder
       final bytes = utf8.encode(jsonString);
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/analysis_result.json');
+      final directory = await getDownloadsDirectory();
+      final file = File('${directory!.path}/analysis_result.json');
       await file.writeAsBytes(bytes);
 
       if (mounted) {
@@ -126,9 +126,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
     try {
       final pdfBytes = await _pdfService.generateReport(widget.analysisData);
 
-      // Save to Documents folder
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/project_analysis_report.pdf');
+      // Save to Downloads folder
+      final directory = await getDownloadsDirectory();
+      final file = File('${directory!.path}/project_analysis_report.pdf');
       await file.writeAsBytes(pdfBytes);
 
       if (mounted) {
