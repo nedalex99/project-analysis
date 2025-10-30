@@ -8,7 +8,9 @@
       "Bash(bash:*)",
       "Bash(flutter pub get:*)",
       "Bash(flutter clean:*)",
-      "Bash(flutter run:*)"
+      "Bash(flutter run:*)",
+      "Read(//Users/superuser/Downloads/**)",
+      "Read(//Users/superuser/Desktop/**)"
     ],
     "deny": [],
     "ask": []

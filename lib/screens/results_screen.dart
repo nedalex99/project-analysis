@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import '../models/analysis_result.dart';
 import '../services/pdf_service.dart';
 import '../widgets/summary_card.dart';
@@ -90,12 +92,17 @@ class _ResultsScreenState extends State<ResultsScreen> {
             .toList(),
       });
 
-      // Desktop doesn't support downloads yet - just show message
+      // Save to Documents folder
+      final bytes = utf8.encode(jsonString);
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/analysis_result.json');
+      await file.writeAsBytes(bytes);
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('JSON export not available on desktop yet. Use web version.'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: Text('JSON saved to: ${file.path}'),
+            backgroundColor: Colors.green,
           ),
         );
       }
@@ -117,12 +124,18 @@ class _ResultsScreenState extends State<ResultsScreen> {
     });
 
     try {
-      // Desktop doesn't support downloads yet - just show message
+      final pdfBytes = await _pdfService.generateReport(widget.analysisData);
+
+      // Save to Documents folder
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/project_analysis_report.pdf');
+      await file.writeAsBytes(pdfBytes);
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('PDF export not available on desktop yet. Use web version.'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: Text('PDF saved to: ${file.path}'),
+            backgroundColor: Colors.green,
           ),
         );
       }
